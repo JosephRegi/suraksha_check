@@ -1,0 +1,361 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Suraksha Check - Fraud Shield</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        body { font-family: 'Inter', sans-serif; }
+        .tab-content { display: none; }
+        .active-tab-content { display: block; }
+        .tab-btn.active { 
+            border-color: #3b82f6; 
+            background-color: #3b82f6;
+            color: white;
+        }
+        #result-container {
+            transition: all 0.5s ease-in-out;
+            max-height: 0;
+            overflow: hidden;
+            transform: translateY(-10px);
+        }
+        #result-container.show {
+            max-height: 500px; /* Adjust as needed */
+            transform: translateY(0);
+        }
+        .spinner {
+            border: 2px solid #f3f3f3;
+            border-top: 2px solid #3498db;
+            border-radius: 50%;
+            width: 16px;
+            height: 16px;
+            animation: spin 1s linear infinite;
+        }
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        /* Styles for the modal */
+        #safety-tips-modal {
+            transition: opacity 0.3s ease;
+        }
+    </style>
+</head>
+
+<body class="bg-gray-100 flex items-center justify-center min-h-screen p-4">
+
+    <div class="w-full max-w-md mx-auto bg-white rounded-2xl shadow-xl p-6">
+        
+        <!-- Header -->
+        <header class="text-center mb-6 relative">
+            <div class="inline-flex items-center justify-center bg-blue-100 text-blue-600 rounded-full w-16 h-16 mb-4">
+                <i data-lucide="shield-check" class="w-10 h-10"></i>
+            </div>
+            <h1 class="text-3xl font-bold text-gray-800">Suraksha Check</h1>
+            <p class="text-gray-500 mt-1">Powered by AI Simulation</p>
+            <button onclick="showSafetyTips()" title="Safety Tips" class="absolute top-0 right-0 text-gray-400 hover:text-blue-600 transition-colors">
+                <i data-lucide="help-circle" class="w-6 h-6"></i>
+            </button>
+        </header>
+
+        <!-- Tab Buttons -->
+        <div class="flex border border-gray-200 rounded-lg p-1 bg-gray-50 mb-6">
+            <button id="tab-message" class="tab-btn active flex-1 py-2 px-4 rounded-md text-sm font-semibold transition-colors" onclick="switchTab('message')">
+                Check Message
+            </button>
+            <button id="tab-upi" class="tab-btn flex-1 py-2 px-4 rounded-md text-sm font-semibold transition-colors" onclick="switchTab('upi')">
+                Check UPI ID
+            </button>
+        </div>
+
+        <!-- Tab Content -->
+        <div>
+            <!-- Message Checker -->
+            <div id="content-message" class="tab-content active-tab-content">
+                <p class="text-sm text-gray-600 mb-2">Paste the suspicious SMS message below.</p>
+                <textarea id="message-input" rows="5" class="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-shadow" placeholder="e.g., Congratulations! You have won ₹50,000..."></textarea>
+                <button id="analyze-message-btn" onclick="checkMessage()" class="w-full mt-4 bg-blue-600 text-white font-bold py-3 px-4 rounded-lg hover:bg-blue-700 transition-transform transform hover:scale-105 flex items-center justify-center">
+                    <span id="btn-text">Analyze Message</span>
+                    <div id="btn-loader" class="spinner ml-2" style="display: none;"></div>
+                </button>
+            </div>
+
+            <!-- UPI ID Checker -->
+            <div id="content-upi" class="tab-content">
+                <p class="text-sm text-gray-600 mb-2">Enter the UPI ID you need to check.</p>
+                <input id="upi-input" type="text" class="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-shadow" placeholder="e.g., luckywinner@fakebank">
+                <button onclick="checkUpiId()" class="w-full mt-4 bg-blue-600 text-white font-bold py-3 px-4 rounded-lg hover:bg-blue-700 transition-transform transform hover:scale-105">
+                    Analyze UPI ID
+                </button>
+            </div>
+        </div>
+
+        <!-- Result Display Area -->
+        <div id="result-container" class="mt-6">
+            <div id="result-box" class="p-4 rounded-lg">
+                <div class="flex items-center">
+                    <div id="result-icon" class="w-8 h-8 mr-3"></div>
+                    <h2 id="result-title" class="text-lg font-bold"></h2>
+                </div>
+                <p id="result-description" class="text-sm mt-2 ml-11"></p>
+                <ul id="result-flags" class="text-sm mt-2 ml-11 list-disc list-inside"></ul>
+                <button id="report-btn" onclick="reportScam()" class="hidden mt-4 ml-11 bg-red-600 text-white text-xs font-bold py-2 px-3 rounded-md hover:bg-red-700 transition-colors">
+                    Report Scam
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Safety Tips Modal -->
+    <div id="safety-tips-modal" class="fixed inset-0 bg-black bg-opacity-60 hidden items-center justify-center p-4 z-50" onclick="hideSafetyTips()">
+        <div class="bg-white rounded-2xl shadow-xl p-6 w-full max-w-sm" onclick="event.stopPropagation()">
+            <div class="flex justify-between items-center mb-4">
+                <h2 class="text-xl font-bold text-gray-800">Top Safety Tips</h2>
+                <button onclick="hideSafetyTips()" class="text-gray-400 hover:text-gray-600">&times;</button>
+            </div>
+            <ul class="space-y-4 text-gray-600">
+                <li class="flex items-start">
+                    <i data-lucide="key-round" class="w-5 h-5 text-blue-500 mr-3 mt-1 flex-shrink-0"></i>
+                    <span><strong>Never Share Secrets:</strong> Your OTP, PIN, and passwords are like keys to your money. Never share them with anyone, not even someone claiming to be from your bank.</span>
+                </li>
+                <li class="flex items-start">
+                    <i data-lucide="mouse-pointer-click" class="w-5 h-5 text-blue-500 mr-3 mt-1 flex-shrink-0"></i>
+                    <span><strong>Think Before You Click:</strong> Be careful with links in messages. If you don't know the sender or the link looks strange, it's safest not to click it.</span>
+                </li>
+                <li class="flex items-start">
+                    <i data-lucide="user-check" class="w-5 h-5 text-blue-500 mr-3 mt-1 flex-shrink-0"></i>
+                    <span><strong>Verify UPI IDs:</strong> Before sending money, always double-check the name that appears after entering the UPI ID to ensure it's the correct person.</span>
+                </li>
+            </ul>
+             <button onclick="hideSafetyTips()" class="w-full mt-6 bg-blue-600 text-white font-bold py-2 px-4 rounded-lg hover:bg-blue-700">Got it!</button>
+        </div>
+    </div>
+
+
+    <script>
+        // Initialize Lucide icons
+        lucide.createIcons();
+        
+        // ==================================================================
+        // AI & LOCAL MODEL CONFIGURATION
+        // ==================================================================
+        
+        // Local model for UPI ID checks
+        const localUpiModel = {
+            weights: { 'gov': 2.0, 'govt': 2.0, 'pm': 2.5, 'cares': 2.5, 'admin': 1.5, 'support': 1.2, 'customercare': 1.8, 'helpdesk': 1.5 },
+            bias: -2.0
+        };
+        const knownUpiHandles = ['ybl', 'okicici', 'okaxis', 'okhdfcbank', 'oksbi', 'paytm', 'apl', 'axl', 'ibl', 'icici', 'sbi', 'upi'];
+        
+        // ==================================================================
+        // SIMULATED AI ANALYSIS FUNCTION (IMPROVED WITH SAFE KEYWORDS)
+        // ==================================================================
+        async function analyzeMessageWithAI(message) {
+            console.log("Simulating AI analysis with improved scoring model...");
+            await new Promise(resolve => setTimeout(resolve, 500));
+
+            const messageModel = {
+                weights: {
+                    'won': 3.0, 'lottery': 3.0, 'prize': 3.0, 'claim': 2.5,
+                    'password': 4.5, 'otp': 4.5, 'pin': 4.0, 'cvv': 4.5,
+                    'bit.ly': 3.5, 'tinyurl': 3.5,
+                    'urgent': 1.5, 'act now': 2.0, 'hurry': 1.5, 'expires': 1.8,
+                    'blocked': 2.0, 'suspended': 2.0, 'legal action': 2.5,
+                    'congratulations': 1.5, 'cashback': 0.5, 'provide': 0.5,
+                    'details': 0.5, 'bank details': 4.0, 'credit card': 0.2
+                },
+                safeWeights: {
+                    'credited': -1.5, 'debited': -1.5, 'transaction': -1.0,
+                    'order': -1.0, 'shipped': -1.0, 'delivery': -1.0,
+                    'thank you': -0.5, 'bill': -0.5, 'payment': -0.5
+                },
+                bias: -1.0
+            };
+
+            const lowerCaseMessage = message.toLowerCase();
+            let score = messageModel.bias;
+            const flags = [];
+
+            // Add points for suspicious keywords
+            for (const keyword in messageModel.weights) {
+                const regex = new RegExp(keyword.replace(' ', '\\s'), 'g');
+                if (lowerCaseMessage.match(regex)) {
+                    score += messageModel.weights[keyword];
+                    flags.push(`Found suspicious term: "${keyword}" (Score: +${messageModel.weights[keyword]})`);
+                }
+            }
+            
+            // Subtract points for safe keywords
+            for (const keyword in messageModel.safeWeights) {
+                 const regex = new RegExp(`\\b${keyword}\\b`, 'g');
+                if (lowerCaseMessage.match(regex)) {
+                    score += messageModel.safeWeights[keyword];
+                    flags.push(`Found safe term: "${keyword}" (Score: ${messageModel.safeWeights[keyword]})`);
+                }
+            }
+
+            // Contextual Bonus for risky combinations
+            if ((lowerCaseMessage.includes('cashback') || lowerCaseMessage.includes('prize') || lowerCaseMessage.includes('offer')) && (lowerCaseMessage.includes('provide') || lowerCaseMessage.includes('details') || lowerCaseMessage.includes('share') || lowerCaseMessage.includes('enter'))) {
+                if(lowerCaseMessage.includes('credit card') || lowerCaseMessage.includes('cvv') || lowerCaseMessage.includes('pin') || lowerCaseMessage.includes('bank details')){
+                    score += 5.0;
+                    flags.push(`Risky Combination: An offer is combined with a request for sensitive financial details.`);
+                }
+            }
+            
+            const isSuspicious = score > 3.5; 
+            
+            let reason = isSuspicious ? `The message is suspicious with a high risk score.` : `The message does not contain common high-risk patterns.`;
+
+            return { analysis: isSuspicious ? "suspicious" : "safe", reason, score, flags };
+        }
+
+        // ==================================================================
+        // UPI ID ANALYSIS (LOCAL)
+        // ==================================================================
+        function predictUpiId(upiId) {
+            const text = upiId.toLowerCase();
+            let score = localUpiModel.bias;
+            const flags = [];
+            const parts = text.split('@');
+            if (parts.length !== 2 || !parts[0] || !parts[1]) {
+                score += 10;
+                flags.push("Invalid UPI format. Must be username@handle.");
+                return { isSuspicious: true, score, flags };
+            }
+            const username = parts[0];
+            const handle = parts[1];
+            const wordsInUsername = username.match(/\b(\w+)\b/g) || [];
+            for (const word of wordsInUsername) {
+                if (localUpiModel.weights[word]) {
+                    score += localUpiModel.weights[word];
+                    flags.push(`Detected suspicious keyword in username: "${word}"`);
+                }
+            }
+            if (/^\d{10,12}$/.test(username)) {
+                score += 2.0;
+                flags.push("Pattern detected: UPI username is a phone number.");
+            }
+            if (/[a-zA-Z]+\d+[a-zA-Z]+\d+/.test(username)) {
+                score += 2.0;
+                flags.push("Pattern detected: Username contains random letters and numbers.");
+            }
+            if (username.length < 4) {
+                score += 1.5;
+                flags.push("Pattern detected: Username is very short, which is unusual.");
+            }
+            if (!knownUpiHandles.includes(handle)) {
+                score += 3.0;
+                flags.push(`Handle "@${handle}" is not a common UPI provider. This is highly suspicious.`);
+            }
+            const isSuspicious = score > 0;
+            return { isSuspicious, score, flags };
+        }
+
+        // ==================================================================
+        // UI AND EVENT HANDLERS
+        // ==================================================================
+        function switchTab(tabName) {
+            document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active-tab-content'));
+            document.querySelectorAll('.tab-btn').forEach(el => el.classList.remove('active'));
+            document.getElementById(`content-${tabName}`).classList.add('active-tab-content');
+            document.getElementById(`tab-${tabName}`).classList.add('active');
+            document.getElementById('result-container').classList.remove('show');
+        }
+
+        async function checkMessage() {
+            const message = document.getElementById('message-input').value;
+            if (!message.trim()) {
+                alert("Please paste a message to analyze.");
+                return;
+            }
+            if (!navigator.onLine) {
+                 console.log("Offline mode detected, simulation will still run.");
+            }
+            const analyzeBtn = document.getElementById('analyze-message-btn');
+            const btnText = document.getElementById('btn-text');
+            const btnLoader = document.getElementById('btn-loader');
+            analyzeBtn.disabled = true;
+            btnText.textContent = 'Analyzing...';
+            btnLoader.style.display = 'block';
+            const result = await analyzeMessageWithAI(message);
+            analyzeBtn.disabled = false;
+            btnText.textContent = 'Analyze Message';
+            btnLoader.style.display = 'none';
+            displayAiResult(result);
+        }
+
+        function checkUpiId() {
+            const upiId = document.getElementById('upi-input').value;
+            if (!upiId.trim()) {
+                alert("Please enter a UPI ID to analyze.");
+                return;
+            }
+            const result = predictUpiId(upiId);
+            displayLocalResult(result.isSuspicious, result.score, result.flags);
+        }
+
+        function displayAiResult(result) {
+            displayLocalResult(result.analysis === 'suspicious', result.score, result.flags);
+        }
+
+        function displayLocalResult(isSuspicious, score, flags) {
+            const resultContainer = document.getElementById('result-container');
+            const resultBox = document.getElementById('result-box');
+            const resultIcon = document.getElementById('result-icon');
+            const resultTitle = document.getElementById('result-title');
+            const resultDescription = document.getElementById('result-description');
+            const resultFlags = document.getElementById('result-flags');
+            const reportBtn = document.getElementById('report-btn');
+
+            resultBox.className = "p-4 rounded-lg";
+            const scoreText = typeof score === 'string' ? score : score.toFixed(2);
+            
+            if (isSuspicious) {
+                resultBox.classList.add('bg-red-100', 'text-red-800');
+                resultIcon.innerHTML = `<i data-lucide="shield-alert" class="w-8 h-8 text-red-600"></i>`;
+                resultTitle.innerText = "High Risk";
+                resultDescription.innerText = `Our analysis found potential issues (Risk Score: ${scoreText}). Do not proceed if you have doubts.`;
+                reportBtn.classList.remove('hidden');
+            } else {
+                resultBox.classList.add('bg-green-100', 'text-green-800');
+                resultIcon.innerHTML = `<i data-lucide="check-circle-2" class="w-8 h-8 text-green-600"></i>`;
+                resultTitle.innerText = "Looks Okay";
+                resultDescription.innerText = `Our analysis did not find common signs of a scam (Risk Score: ${scoreText}), but always be cautious.`;
+                reportBtn.classList.add('hidden');
+            }
+
+            resultFlags.innerHTML = (flags && flags.length > 0) ? flags.map(flag => `<li>${flag}</li>`).join('') : '<li>No specific red flags detected.</li>';
+            
+            lucide.createIcons();
+            resultContainer.classList.add('show');
+        }
+
+        function showSafetyTips() {
+            const modal = document.getElementById('safety-tips-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            // We need to re-render icons if they are inside a hidden element
+            lucide.createIcons();
+        }
+
+        function hideSafetyTips() {
+            const modal = document.getElementById('safety-tips-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function reportScam() {
+            const reportBtn = document.getElementById('report-btn');
+            reportBtn.textContent = 'Reported!';
+            reportBtn.disabled = true;
+            
+            const resultDescription = document.getElementById('result-description');
+            resultDescription.textContent = "Thank you for reporting. This helps us improve our detection model."
+        }
+    </script>
+</body>
+</html>
+
